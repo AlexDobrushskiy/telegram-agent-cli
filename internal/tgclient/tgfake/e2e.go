@@ -18,6 +18,7 @@ type E2EWrite struct {
 	Text    string
 	Media   tgclient.OutMedia
 	ReplyTo int
+	Quote   string
 	MsgID   int
 	Data    []byte
 	DraftID int64
@@ -201,11 +202,11 @@ func (f *E2E) newMessage(m tgclient.BotMessage) int {
 	return m.ID
 }
 
-func (f *E2E) BotSendText(ctx context.Context, _ *tgclient.Peer, text string, replyTo int) (int, error) {
+func (f *E2E) BotSendText(ctx context.Context, _ *tgclient.Peer, text string, replyTo int, quote string) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.record(ctx, E2EWrite{Kind: "text", Text: text, ReplyTo: replyTo})
-	return f.newMessage(tgclient.BotMessage{Text: text, ReplyTo: replyTo}), nil
+	f.record(ctx, E2EWrite{Kind: "text", Text: text, ReplyTo: replyTo, Quote: quote})
+	return f.newMessage(tgclient.BotMessage{Text: text, ReplyTo: replyTo, Quote: quote}), nil
 }
 
 func (f *E2E) BotSendMedia(ctx context.Context, _ *tgclient.Peer, m tgclient.OutMedia, caption string, replyTo int) (int, error) {

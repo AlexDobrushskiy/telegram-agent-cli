@@ -24,6 +24,16 @@ func replyTo(id int) tg.InputReplyToClass {
 	return &tg.InputReplyToMessage{ReplyToMsgID: id}
 }
 
+// replyQuote is replyTo quoting part of the replied-to message.
+func replyQuote(id int, quote string) tg.InputReplyToClass {
+	if id <= 0 || quote == "" {
+		return replyTo(id)
+	}
+	r := &tg.InputReplyToMessage{ReplyToMsgID: id}
+	r.SetQuoteText(quote)
+	return r
+}
+
 func (s *Session) SendText(ctx context.Context, p *Peer, text string, reply int) (*Message, error) {
 	rid, err := randomID()
 	if err != nil {
