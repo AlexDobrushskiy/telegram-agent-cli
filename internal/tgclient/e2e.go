@@ -36,7 +36,7 @@ type E2E interface {
 	// MenuButton is the bot's menu button for this user (nil = commands list or default).
 	MenuButton(ctx context.Context, p *Peer) (*MenuButton, error)
 
-	BotSendText(ctx context.Context, p *Peer, text string, replyTo int) (int, error)
+	BotSendText(ctx context.Context, p *Peer, text string, replyTo int, quote string) (int, error)
 	BotSendMedia(ctx context.Context, p *Peer, m OutMedia, caption string, replyTo int) (int, error)
 	// React sets the account's reaction on a message; "" removes it.
 	React(ctx context.Context, p *Peer, msgID int, emoji string) error
@@ -60,6 +60,7 @@ type BotMessage struct {
 	Text      string       `json:"text"`
 	Entities  []Entity     `json:"entities,omitempty"`
 	ReplyTo   int          `json:"reply_to,omitempty"`
+	Quote     string       `json:"quote,omitempty"` // the quoted part of the replied-to message
 	Media     *Media       `json:"media,omitempty"`
 	MediaID   int64        `json:"media_id,omitempty"` // the photo or document id: which file it is
 	Service   *Service     `json:"service,omitempty"`
@@ -336,13 +337,15 @@ func (s *Session) MenuButton(ctx context.Context, p *Peer) (*MenuButton, error) 
 	return nil, nil
 }
 
-func (s *Session) BotSendText(ctx context.Context, p *Peer, text string, reply int) (int, error) {
+// BotSendText sends text, replying to reply when > 0; quote (with a reply) is
+// the part of that message the reply quotes, as a long-press quote on a phone.
+func (s *Session) BotSendText(ctx context.Context, p *Peer, text string, reply int, quote string) (int, error) {
 	rid, err := randomID()
 	if err != nil {
 		return 0, err
 	}
 	upd, err := s.api.MessagesSendMessage(ctx, &tg.MessagesSendMessageRequest{
-		Peer: p.InputPeer(), Message: text, RandomID: rid, NoWebpage: true, ReplyTo: replyTo(reply),
+		Peer: p.InputPeer(), Message: text, RandomID: rid, NoWebpage: true, ReplyTo: replyQuote(reply, quote),
 	})
 	if err != nil {
 		return 0, err
@@ -523,6 +526,7 @@ func ToBotMessage(mc tg.MessageClass) (BotMessage, bool) {
 		}
 		if h, ok := m.ReplyTo.(*tg.MessageReplyHeader); ok && h.ReplyToMsgID > 0 {
 			out.ReplyTo = h.ReplyToMsgID
+			out.Quote = h.QuoteText
 		}
 		out.Reactions = reactionsJSON(m.Reactions)
 		switch rm := m.ReplyMarkup.(type) {

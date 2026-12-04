@@ -212,9 +212,9 @@ func (c *e2eConn) sent(ctx context.Context, id int) (map[string]any, error) {
 
 func (a *App) e2eSendTextCmd() *cobra.Command {
 	var (
-		chat, text string
-		reply      int
-		w          waitFlags
+		chat, text, quote string
+		reply             int
+		w                 waitFlags
 	)
 	c := &cobra.Command{
 		Use:   "text [TEXT]",
@@ -230,6 +230,9 @@ func (a *App) e2eSendTextCmd() *cobra.Command {
 			if strings.TrimSpace(text) == "" {
 				return output.Usage("the message is empty")
 			}
+			if quote != "" && reply <= 0 {
+				return output.Usage("--quote needs --reply-to")
+			}
 			if err := w.validate(); err != nil {
 				return err
 			}
@@ -238,7 +241,7 @@ func (a *App) e2eSendTextCmd() *cobra.Command {
 				if err != nil {
 					return nil, err
 				}
-				id, err := b.t.BotSendText(b.write(ctx), b.bot, text, reply)
+				id, err := b.t.BotSendText(b.write(ctx), b.bot, text, reply, quote)
 				if err != nil {
 					return nil, err
 				}
@@ -254,6 +257,7 @@ func (a *App) e2eSendTextCmd() *cobra.Command {
 	chatFlag(c, &chat)
 	c.Flags().StringVar(&text, "message", "", "text to send")
 	c.Flags().IntVar(&reply, "reply-to", 0, "message id to reply to")
+	c.Flags().StringVar(&quote, "quote", "", "with --reply-to: quote this exact part of that message (a long-press quote)")
 	w.add(c)
 	return c
 }
@@ -519,7 +523,7 @@ func (c *e2eConn) pressKeyboard(ctx context.Context, sel string, w *waitFlags) (
 	if err != nil {
 		return nil, err
 	}
-	id, err := c.t.BotSendText(c.write(ctx), c.bot, btn.Text, 0)
+	id, err := c.t.BotSendText(c.write(ctx), c.bot, btn.Text, 0, "")
 	if err != nil {
 		return nil, err
 	}
